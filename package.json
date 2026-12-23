@@ -5,7 +5,7 @@
   "description": "What's for dinner today? Arabic weekly meal planner from pantry stock",
   "scripts": {
     "start": "npx serve .",
-    "build": "mkdir -p www && cp -r index.html manifest.webmanifest sw.js icons www/",
+    "build": "mkdir -p www && cp -r index.html manifest.webmanifest sw.js icons data www/",
     "cap:add:android": "npx cap add android",
     "cap:add:ios": "npx cap add ios",
     "cap:sync": "npm run build && npx cap sync"

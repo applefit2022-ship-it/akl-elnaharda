@@ -1,7 +1,15 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e5a5a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إيه الأكل؟"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><title>إيه الأكل النهاردة؟</title>
+<meta name="theme-color" content="#0e5a5a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إيه الأكل؟"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><title>إيه الأكل النهاردة؟ | جدول أكل أسبوعي من خزين بيتك</title>
+<meta name="description" content="قوليلنا إيه اللي في خزين بيتك بالصوت أو الكتابة أو صورة فاتورة السوبر ماركت، وهنعملك جدول أكل أسبوعي من 211 أكلة مصرية مع قائمة مشتريات للناقص.">
+<link rel="canonical" href="https://applefit2022-ship-it.github.io/akl-elnaharda/">
+<meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="إيه الأكل النهاردة؟">
+<meta property="og:title" content="إيه الأكل النهاردة؟ | جدول أكل أسبوعي من خزين بيتك">
+<meta property="og:description" content="خزين بيتك بالصوت أو صورة الفاتورة، وجدول الأسبوع وقائمة المشتريات جاهزين. 211 أكلة مصرية، وبيشتغل من غير نت.">
+<meta property="og:url" content="https://applefit2022-ship-it.github.io/akl-elnaharda/">
+<meta property="og:image" content="https://applefit2022-ship-it.github.io/akl-elnaharda/icons/icon-512.png">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="إيه الأكل النهاردة؟"><meta name="twitter:description" content="جدول أكل أسبوعي من خزين بيتك، بالصوت أو صورة الفاتورة."><meta name="twitter:image" content="https://applefit2022-ship-it.github.io/akl-elnaharda/icons/icon-512.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f1f7f5;--card:#fff;--ink:#17302e;--mut:#5d7673;--teal:#0e5a5a;--gold:#f2a900;--red:#d93f2b;--line:#d6e5e1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -65,11 +73,13 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const norm=s=>s.replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[ً-ٟ]/g,'');
 let S;try{S=JSON.parse(localStorage.getItem('akl')||'null')}catch(e){}S=S||{pantry:[],plan:[],gal:[]};
 S.plan=(S.plan||[]).filter(p=>p.n!==undefined);S.gal=(S.gal||[]).filter(g=>g.n);
+S.fav=S.fav||[];S.cooked=S.cooked||{};S.people=Math.min(12,Math.max(1,S.people||4));
 let warned=0;const save=()=>{try{localStorage.setItem('akl',JSON.stringify(S))}catch(e){if(!warned++)toast('مساحة الحفظ خلصت. امسحي صور قديمة.')}};
-let tab=0,lib={q:'',c:'',ok:0,n:30};
+let tab=0,lib={q:'',c:'',ok:0,fav:0,n:30};
 function toast(m){const t=$('#t');t.textContent=m;t.style.display='block';clearTimeout(toast.i);toast.i=setTimeout(()=>t.style.display='none',2800)}
 function parse(t){
  t=t.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+ if(!/[,،\n+]/.test(t)){const v=vparse(t);if(v.length>1)return v}
  return t.split(/[,،\n+]|\sو\s/).map(x=>x.trim()).filter(Boolean).map(x=>{
   const m=x.match(/(\d+(?:\.\d+)?)/),n=m?+m[1]:0,kg=/كيلو|كجم/.test(x);
   const name=x.replace(/\d+(?:\.\d+)?|كيلو|كجم|حبه|حبة|حبات|عدد|علبة|علبه/g,'').trim();
@@ -109,13 +119,42 @@ function makePlan(){
   if(!best)return{d,n:''};used.add(best.n);cc[best.cat]=(cc[best.cat]||0)+1;best.g.forEach(k=>{if(st[k]>0)st[k]--});return{d,n:best.n}});
  save();draw()}
 function planText(){return '🍲 جدول الأكل الأسبوعي:\n'+S.plan.map(p=>p.d+': '+(p.n?RI[p.n].e+' '+p.n:'-')).join('\n')}
+const iconOf=k=>{const g=ING.find(i=>i[0]===k);return g?g[2]:'🥣'};
+function missingList(){const c={};S.plan.forEach(p=>{const r=RI[p.n];if(r)r.g.forEach(k=>{if(!have(k))c[k]=(c[k]||0)+1})});
+ return Object.keys(c).map(k=>({k,n:c[k],icon:iconOf(k)})).sort((a,b)=>b.n-a.n)}
+function shopText(){const m=missingList();return '🛒 قائمة المشتريات (ناقص جدول الأسبوع):\n'+(m.length?m.map(x=>'- '+x.icon+' '+x.k+(x.n>1?' (لـ'+x.n+' أكلات)':'')).join('\n'):'مش ناقص حاجة ✔')}
+function shopList(){const m=missingList();const q=encodeURIComponent(shopText());
+ modal(`<button class="x sec" onclick="closeModal()">إغلاق</button><h2>🛒 قائمة المشتريات</h2>`+
+ (m.length?m.map(x=>`<div class="ing"><span>${x.icon}</span><span style="flex:1">${esc(x.k)}</span>${x.n>1?`<span class="badge">لـ${x.n} أكلات</span>`:''}</div>`).join('')
+  :`<p>كل مكونات جدول الأسبوع موجودة عندك ✔ مش ناقص حاجة.</p>`)+
+ `<div class="row"><a class="pri" style="padding:10px 16px;border-radius:14px;text-decoration:none;font-weight:700" target="_blank" rel="noopener" href="https://wa.me/?text=${q}">💬 ابعتيها واتساب</a><button class="sec" onclick="copy(shopText())">نسخ القائمة</button></div>`)}
+function swapDay(i){const used=new Set(S.plan.map(p=>p.n).filter(Boolean));
+ const cands=R.filter(r=>r.m&&!used.has(r.n)).map(r=>({r,miss:r.g.filter(k=>!have(k)).length}))
+  .sort((a,b)=>a.miss-b.miss||Math.random()-.5);
+ if(!cands.length)return toast('مفيش أكلة بديلة دلوقتي');
+ const top=cands.filter(c=>c.miss<=Math.min(1,cands[0].miss));
+ S.plan[i].n=top[Math.floor(Math.random()*top.length)].r.n;save();draw();toast('اتبدلت أكلة '+S.plan[i].d+' ✔')}
+const isFav=n=>S.fav.includes(n);
+function toggleFav(n){S.fav=isFav(n)?S.fav.filter(x=>x!==n):S.fav.concat(n);save();toast(isFav(n)?'اتضافت للمفضلة ❤️':'اتشالت من المفضلة');openRecipe(n)}
+function cookedIt(n){const r=RI[n];if(!r)return;const c=S.cooked[n]||{n:0,last:''};c.n++;c.last=new Date().toLocaleDateString('ar-EG');S.cooked[n]=c;
+ let deducted=0;r.g.forEach(k=>{const p=S.pantry.find(p=>p.k===k);if(p){p.uses--;deducted++;if(p.uses<1)S.pantry=S.pantry.filter(x=>x!==p)}});
+ save();toast('بالهنا! اتسجلت واتخصم '+deducted+' من الخزين ✔');openRecipe(n)}
+function setPeople(d){S.people=Math.min(12,Math.max(1,S.people+d));save();draw()}
+function fmtQty(v){const fr=[[0,''],[.25,'¼'],[.33,'⅓'],[.5,'½'],[.67,'⅔'],[.75,'¾']];
+ const w=Math.floor(v),f=v-w;let best=fr[0];fr.forEach(x=>{if(Math.abs(x[0]-f)<Math.abs(best[0]-f))best=x});
+ if(Math.abs(best[0]-f)>.08)return String(Math.round(v*10)/10);
+ return (w?String(w):'')+best[1]||'0'}
+function scaleIng(x,r){const f=S.people/(r.sv||4);if(f===1)return x;
+ return x.replace(/(\d+)\s*\/\s*(\d+)|(\d+(?:\.\d+)?)/g,(m,a,b,c)=>fmtQty((a?+a/+b:+c)*f))}
 function recText(n){const r=RI[n];return `${r.e} ${r.n}\n(${r.t} دقيقة - ${r.sv} أشخاص)\nالمكونات:\n${r.i.map(x=>'- '+x).join('\n')}\nالطريقة:\n${r.s.map((x,j)=>(j+1)+'. '+x).join('\n')}`}
 function modal(h){const m=$('#m');m.innerHTML='<div class="sh" role="dialog">'+h+'</div>';m.classList.add('on')}
 function closeModal(){$('#m').classList.remove('on')}
 $('#m').addEventListener('click',e=>{if(e.target.id==='m')closeModal()});
 function openRecipe(n){const r=RI[n];if(!r)return;const q=esc(n);
  modal(`<div class="hero" style="background:${r.c}">${r.e}</div><button class="x sec" onclick="closeModal()">إغلاق</button><h2 style="margin-top:0">${r.n}</h2>
-<p style="color:var(--mut);margin:0 0 8px">⏱ ${r.t} دقيقة · 👥 ${r.sv} أشخاص · ${r.cat}</p><b>المكونات</b>${r.i.map(x=>{const k=r.g.find(k=>norm(x).includes(norm(k)));const h=k?(have(k)?'<span class="ok">✔</span>':'<span class="warn">✖</span>'):'•';return `<div class="ing">${h}<span>${esc(x)}</span></div>`}).join('')}
+<p style="color:var(--mut);margin:0 0 8px">⏱ ${r.t} دقيقة · 👥 الكميات لـ${S.people} أفراد · ${r.cat}${S.cooked[n]?' · عملتيها '+S.cooked[n].n+' مرة، آخرها '+S.cooked[n].last:''}</p>
+<div class="row" style="margin:0 0 10px"><button class="sec" onclick="toggleFav('${q}')">${isFav(n)?'❤️ في المفضلة':'🤍 ضيفي للمفضلة'}</button><button class="sec" onclick="cookedIt('${q}')">✔ عملتها، اخصمي من الخزين</button></div>
+<b>المكونات</b>${r.i.map(x=>{const k=r.g.find(k=>norm(x).includes(norm(k)));const h=k?(have(k)?'<span class="ok">✔</span>':'<span class="warn">✖</span>'):'•';return `<div class="ing">${h}<span>${esc(scaleIng(x,r))}</span></div>`}).join('')}
 <p style="color:var(--mut);margin:6px 0">✔ موجود في خزينك، ✖ ناقص، والباقي من مطبخك.</p>
 <b>الطريقة</b><ol>${r.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
 <div class="row"><label class="pri" style="border-radius:14px;padding:10px 16px;font-weight:700;cursor:pointer">📸 خلصتها! صوّري الأكلة<input type="file" accept="image/*" capture="environment" hidden onchange="photo('${q}',this.files[0])"></label>
@@ -163,7 +202,7 @@ function drawReview(){
  `<details style="margin-top:12px"><summary>النص اللي اتقرا من الفاتورة</summary><pre dir="rtl" style="white-space:pre-wrap;font-family:inherit;color:var(--mut)">${esc(RT||'(فاضي)')}</pre></details>`)}
 function okReceipt(){const it=RV.filter(i=>i.on).map(i=>({k:i.k,cat:i.cat,icon:i.icon,uses:i.uses}));closeModal();if(!it.length)return toast('مفيش أصناف متحددة');addItems(it)}
 function libList(){const q=norm(lib.q.trim());
- let L=R.filter(r=>(!lib.c||r.cat===lib.c)&&(!q||norm(r.n).includes(q)||r.g.some(k=>norm(k).includes(q))));
+ let L=R.filter(r=>(!lib.c||r.cat===lib.c)&&(!lib.fav||isFav(r.n))&&(!q||norm(r.n).includes(q)||r.g.some(k=>norm(k).includes(q))));
  L.forEach(r=>r._m=r.g.filter(k=>!have(k)).length);
  if(lib.ok)L=L.filter(r=>r._m===0&&S.pantry.length);
  if(S.pantry.length)L.sort((a,b)=>a._m-b._m);
@@ -178,14 +217,19 @@ function draw(){document.querySelectorAll('#n button').forEach((b,i)=>b.classLis
   <div class="card"><b>🧾 أو صوّري فاتورة السوبر ماركت</b><p style="color:var(--mut);margin:2px 0 0">الصورة بتتقرا على جهازك ومش بتتبعت لأي سيرفر.</p><div class="row"><label class="pri" style="border-radius:14px;padding:10px 16px;font-weight:700;cursor:pointer">📷 صوّري الفاتورة<input type="file" accept="image/*" capture="environment" hidden onchange="receipt(this.files[0]);this.value=''"></label><label class="sec" style="border-radius:14px;padding:10px 16px;font-weight:700;cursor:pointer">🖼 من المعرض<input type="file" accept="image/*" hidden onchange="receipt(this.files[0]);this.value=''"></label></div></div>
   <div class="card"><b>✍️ أو اكتبي الخزين</b><textarea id="inp" placeholder="مثال: ٢ كيلو أرز، فراخ ٣، طماطم، بصل، عدس"></textarea><div class="row"><button class="pri" onclick="add()">➕ ضيفي للخزين</button></div></div>`+
   (S.pantry.length?Object.keys(cats).map(c=>`<h2>${c}</h2><div class="chips">${cats[c].map(p=>`<div class="chip">${p.icon} ${esc(p.k)}<button aria-label="نقّصي" onclick="bump('${esc(p.k)}',-1)">−</button><b>${p.uses}</b><button aria-label="زوّدي" onclick="bump('${esc(p.k)}',1)">+</button></div>`).join('')}</div>`).join('')+`<div class="row"><button class="pri" onclick="tab=1;makePlan()">📅 اعرضي جدول الأسبوع</button><button class="sec" onclick="newWeek()">ابدئي أسبوع جديد</button></div>`:`<div class="empty"><div>🧺</div>الخزين فاضي. قولي أو اكتبي أول أصنافك.</div>`)+
-  `<details class="card" style="margin-top:14px"><summary><b>📲 ثبّتيه كتطبيق على الموبايل</b></summary><p>أندرويد: من قايمة كروم (⋮) اختاري «تثبيت التطبيق» أو «إضافة للشاشة الرئيسية».<br>آيفون: من سفاري دوسي على زرار المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p></details>`}
- else if(tab===1){v.innerHTML=S.plan.length?`<div class="row" style="margin:0 0 12px"><button class="pri" onclick="makePlan()">🔄 جدول جديد</button><button class="sec" onclick="share(planText())">💬 ابعتي الجدول</button></div>`+S.plan.map(p=>{const r=RI[p.n];if(!r)return`<div class="day" style="cursor:default"><div class="tile" style="background:var(--bg)">➕</div><div><b>${p.d}</b><small>الخزين مش كفاية، ضيفي أصناف</small></div></div>`;const m=r.g.filter(k=>!have(k));
-   return`<button class="day" onclick="openRecipe('${esc(r.n)}')"><div class="tile" style="background:${r.c}">${r.e}</div><div><b>${p.d}: ${esc(r.n)}</b><small>⏱ ${r.t} دقيقة</small><small class="${m.length?'warn':''}">${m.length?'ناقص: '+m.join('، '):'كل مكوناتها موجودة عندك ✔'}</small></div></button>`}).join(''):`<div class="empty"><div>📅</div>قولي الخزين وأنا هملا الجدول لوحدي.<div class="row" style="justify-content:center"><button class="pri" onclick="tab=0;draw()">🎤 سجّلي الخزين</button></div></div>`}
+  `<div class="card" style="margin-top:14px"><b>📲 ثبّتيه كتطبيق على الموبايل</b><div class="row"><button class="pri" id="installBtn" style="display:none" onclick="installApp()">📲 ثبّتي التطبيق دلوقتي</button></div><p style="color:var(--mut);margin:6px 0 0">أندرويد: لو الزرار مش ظاهر، من قايمة كروم (⋮) اختاري «تثبيت التطبيق».<br>آيفون: من سفاري دوسي على زرار المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p></div>`;const ib=$('#installBtn');if(ib&&deferredInstall)ib.style.display=''}
+ else if(tab===1){v.innerHTML=S.plan.length?`<div class="card" style="display:flex;align-items:center;gap:10px"><span style="flex:1"><b>👥 عدد الأفراد</b><br><small style="color:var(--mut)">الكميات في الوصفات هتتظبط عليهم</small></span><div class="chip"><button aria-label="نقّصي" onclick="setPeople(-1)">−</button><b>${S.people}</b><button aria-label="زوّدي" onclick="setPeople(1)">+</button></div></div><div class="row" style="margin:0 0 12px"><button class="pri" onclick="makePlan()">🔄 جدول جديد</button><button class="sec" onclick="shopList()">🛒 قائمة المشتريات</button><button class="sec" onclick="share(planText())">💬 ابعتي الجدول</button></div>`+S.plan.map((p,i)=>{const r=RI[p.n];if(!r)return`<div class="day" style="cursor:default"><div class="tile" style="background:var(--bg)">➕</div><div style="flex:1"><b>${p.d}</b><small>الخزين مش كفاية، ضيفي أصناف</small></div><button class="sec" onclick="swapDay(${i})">🔄 بدّلي</button></div>`;const m=r.g.filter(k=>!have(k));
+   return`<div class="day" style="cursor:default"><button onclick="openRecipe('${esc(r.n)}')" style="display:flex;gap:12px;align-items:center;flex:1;background:none;text-align:right;color:var(--ink);padding:0"><div class="tile" style="background:${r.c}">${r.e}</div><div><b>${p.d}: ${esc(r.n)}${isFav(r.n)?' ❤️':''}</b><small>⏱ ${r.t} دقيقة${S.cooked[r.n]?' · عملتيها قبل كده ✔':''}</small><small class="${m.length?'warn':''}">${m.length?'ناقص: '+m.join('، '):'كل مكوناتها موجودة عندك ✔'}</small></div></button><button class="sec" onclick="swapDay(${i})" aria-label="بدّلي أكلة ${p.d}">🔄 بدّلي</button></div>`}).join(''):`<div class="empty"><div>📅</div>قولي الخزين وأنا هملا الجدول لوحدي.<div class="row" style="justify-content:center"><button class="pri" onclick="tab=0;draw()">🎤 سجّلي الخزين</button></div></div>`}
  else if(tab===2){v.innerHTML=`<input type="search" id="q" placeholder="🔎 دوري على أكلة أو مكوّن" value="${esc(lib.q)}" oninput="lib.q=this.value;lib.n=30;libList()">
   <div class="cats"><button class="${lib.c?'':'on'}" onclick="lib.c='';lib.n=30;draw()">الكل</button>${Object.keys(CAT).map(c=>`<button class="${lib.c===c?'on':''}" onclick="lib.c='${c}';lib.n=30;draw()">${c}</button>`).join('')}</div>
-  <div class="row" style="margin:0 0 10px;align-items:center;justify-content:space-between"><label><input type="checkbox" ${lib.ok?'checked':''} onchange="lib.ok=this.checked?1:0;lib.n=30;libList()"> اللي أقدر أعملها من خزيني</label><small id="cnt" style="color:var(--mut)"></small></div><div id="lst"></div>`;libList()}
+  <div class="row" style="margin:0 0 10px;align-items:center;justify-content:space-between"><label><input type="checkbox" ${lib.ok?'checked':''} onchange="lib.ok=this.checked?1:0;lib.n=30;libList()"> اللي أقدر أعملها من خزيني</label><label><input type="checkbox" ${lib.fav?'checked':''} onchange="lib.fav=this.checked?1:0;lib.n=30;libList()"> ❤️ المفضلة</label><small id="cnt" style="color:var(--mut)"></small></div><div id="lst"></div>`;libList()}
  else{v.innerHTML=S.gal.length?`<div class="row" style="margin:0 0 12px"><button class="sec" onclick="share('معرض أكلاتي:\n'+S.gal.map(g=>(RI[g.n]?RI[g.n].e:'')+' '+g.n+' ('+g.t+')').join('\n'))">📣 شاركي أكلاتي</button></div><div class="grid">${S.gal.map(g=>`<button class="dish" onclick="dish(${g.id})"><img src="${g.img}" alt="${esc(g.n)}"><div><b>${RI[g.n]?RI[g.n].e:''} ${esc(g.n)}</b><br><small style="color:var(--mut)">${g.t}</small></div></button>`).join('')}</div>`:`<div class="empty"><div>📖</div>لسه مفيش أكلات. افتحي أي أكلة وصوّريها بعد ما تخلصيها.</div>`}}
 $('#n').innerHTML=[['🧺','الخزين'],['📅','الجدول'],['📚','المكتبة'],['📖','أكلاتي']].map((t,i)=>`<button onclick="tab=${i};draw()"><span>${t[0]}</span>${t[1]}</button>`).join('');
+let deferredInstall=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=$('#installBtn');if(b)b.style.display=''});
+addEventListener('appinstalled',()=>{deferredInstall=null;toast('اتثبت التطبيق ✔')});
+async function installApp(){if(!deferredInstall)return toast('التثبيت المباشر مش متاح هنا، جرّبي من قايمة المتصفح');
+ deferredInstall.prompt();const r=await deferredInstall.userChoice;if(r&&r.outcome==='accepted')deferredInstall=null;draw()}
 draw();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
